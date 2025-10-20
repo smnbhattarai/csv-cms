@@ -26,10 +26,13 @@
 <main>
     <div class="container">
 
-        <div class="row mt-3">
+        <div class="row mt-5">
 
             <div class="col-md-2">
-
+                <div class="list-group">
+                    <a href="{{ route('home') }}" class="list-group-item list-group-item-action active">{{ __('Home') }}</a>
+                    <a href="#" class="list-group-item list-group-item-action">A second link item</a>
+                </div>
             </div>
 
             <div class="col-md-10">
