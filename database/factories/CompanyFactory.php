@@ -22,7 +22,8 @@ final class CompanyFactory extends Factory
         return [
             'company_name' => fake()->company(),
             'email' => random_int(0, 1) !== 0 ? fake()->email() : fake()->companyEmail(),
-            'phone' => fake()->phoneNumber(),
+            'phone_number' => fake()->phoneNumber(),
+            'repeat_count' => random_int(1, 15) !== 10 ? 0 : random_int(1, 6),
         ];
     }
 }

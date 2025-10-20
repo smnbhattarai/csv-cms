@@ -16,8 +16,9 @@ return new class extends Migration
         Schema::create('companies', function (Blueprint $table): void {
             $table->id();
             $table->string('company_name')->index();
-            $table->string('email')->unique();
-            $table->string('phone');
+            $table->string('email')->index();
+            $table->string('phone_number')->index();
+            $table->integer('repeat_count')->default(0);
             $table->timestamps();
         });
     }
