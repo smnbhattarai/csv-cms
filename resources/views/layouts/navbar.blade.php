@@ -13,6 +13,12 @@
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}">{{ __('Home') }}</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('company') ? 'active' : '' }}" href="{{ route('company') }}">{{ __('Companies') }}</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('company.import') ? 'active' : '' }}" href="{{ route('company.import') }}">{{ __('Import Companies') }}</a>
+                </li>
             </ul>
 
         </div>

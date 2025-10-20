@@ -30,8 +30,9 @@
 
             <div class="col-md-2">
                 <div class="list-group">
-                    <a href="{{ route('home') }}" class="list-group-item list-group-item-action active">{{ __('Home') }}</a>
-                    <a href="#" class="list-group-item list-group-item-action">A second link item</a>
+                    <a href="{{ route('home') }}" class="list-group-item list-group-item-action {{ request()->routeIs('home') ? 'active' : '' }}">{{ __('Home') }}</a>
+                    <a href="{{ route('company') }}" class="list-group-item list-group-item-action {{ request()->routeIs('company') ? 'active' : '' }}">{{ __('Companies') }}</a>
+                    <a href="{{ route('company.import') }}" class="list-group-item list-group-item-action {{ request()->routeIs('company.import') ? 'active' : '' }}">{{ __('Import Companies') }}</a>
                 </div>
             </div>
 
