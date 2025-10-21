@@ -12,4 +12,11 @@ final class Company extends Model
 {
     /** @use HasFactory<CompanyFactory> */
     use HasFactory;
+
+    protected $fillable = [
+        'company_name',
+        'email',
+        'phone_number',
+        'repeat_count',
+    ];
 }

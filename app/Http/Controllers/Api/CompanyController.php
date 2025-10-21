@@ -5,7 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Models\Company;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use League\Csv\Exception;
+use League\Csv\Reader;
+use League\Csv\UnavailableStream;
 
 final class CompanyController
 {
@@ -72,10 +79,79 @@ final class CompanyController
 
     /**
      * Store a newly created resource in storage.
+     *
+     * @throws UnavailableStream
+     * @throws Exception
      */
-    public function store(): void
+    public function store(Request $request): JsonResponse
     {
-        //
+        $request->validate([
+            'csvFile' => ['required', 'file', 'mimes:csv'],
+        ]);
+
+        $file = $request->file('csvFile');
+        $filename = Str::random(16).'.'.$file->getClientOriginalExtension();
+        $file->move(public_path('csv'), $filename);
+
+        $reader = Reader::from(public_path("csv/$filename"), 'r');
+        $reader->setHeaderOffset(0);
+        $records = $reader->getRecords();
+
+        $invalidRecords = [];
+        $duplicateRecords = [];
+        $newRecords = 0;
+
+        foreach ($records as $offset => $record) {
+
+            // Validate record
+            $validator = Validator::make($record, [
+                'Company Name' => ['required', 'string', 'max:255'],
+                'Email' => ['required', 'email', 'max:255'],
+                'Phone Number' => ['required', 'max:255'],
+            ]);
+
+            if ($validator->fails()) {
+                $invalidRecords[] = [
+                    'row' => $offset + 1,
+                    'data' => $record,
+                    'errors' => $validator->errors(),
+                ];
+            } else {
+                // Check duplicates
+                $data = $validator->validated();
+                $company = Company::query()
+                    ->where('company_name', Str::trim($data['Company Name']))
+                    ->where('email', Str::trim($data['Email']))
+                    ->where('phone_number', Str::trim($data['Phone Number']))
+                    ->first();
+                if ($company) {
+                    $duplicateRecords[] = [
+                        'row' => $offset + 1,
+                        'data' => $record,
+                        'errors' => ['Another record with same Company Name, Email and Phone already exists'],
+                    ];
+                    $company->increment('repeat_count');
+                } else {
+                    // Insert record
+                    Company::query()->create([
+                        'company_name' => $data['Company Name'],
+                        'email' => $data['Email'],
+                        'phone_number' => $data['Phone Number']],
+                    );
+                    $newRecords++;
+                }
+
+            }
+
+        }
+
+        File::delete(public_path("csv/$filename"));
+
+        return response()->json([
+            'invalidRecords' => $invalidRecords,
+            'duplicateRecords' => $duplicateRecords,
+            'newRecords' => $newRecords,
+        ]);
     }
 
     /**

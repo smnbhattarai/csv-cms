@@ -28,15 +28,7 @@
 
         <div class="row mt-5">
 
-            <div class="col-md-2">
-                <div class="list-group">
-                    <a href="{{ route('home') }}" class="list-group-item list-group-item-action {{ request()->routeIs('home') ? 'active' : '' }}">{{ __('Home') }}</a>
-                    <a href="{{ route('company') }}" class="list-group-item list-group-item-action {{ request()->routeIs('company') ? 'active' : '' }}">{{ __('Companies') }}</a>
-                    <a href="{{ route('company.import') }}" class="list-group-item list-group-item-action {{ request()->routeIs('company.import') ? 'active' : '' }}">{{ __('Import Companies') }}</a>
-                </div>
-            </div>
-
-            <div class="col-md-10">
+            <div class="col-md-12">
                 @yield('main_content')
             </div>
 

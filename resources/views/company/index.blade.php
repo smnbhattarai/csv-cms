@@ -4,7 +4,7 @@
 
     <div class="row">
         <div class="col-md-12">
-            <div class="card text-center">
+            <div class="card text-center mb-5">
                 <div class="card-header">{{ __('Company List') }}</div>
                 <div class="card-body">
                     <table id="companyTable" class="table table-hover">
