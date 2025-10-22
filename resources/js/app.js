@@ -4,6 +4,10 @@ window.bootstrap = bootstrap;
 import DataTable from "datatables.net-bs5";
 window.DataTable = DataTable;
 
+import "datatables.net-buttons/js/dataTables.buttons.js";
+import "datatables.net-buttons-bs5";
+import "datatables.net-buttons/js/buttons.html5.js";
+
 import jQuery from "jquery";
 window.$ = jQuery;
 
@@ -15,17 +19,106 @@ $.ajaxSetup({
 
 $(document).ready(function () {
     // Company list data table initialization
-    new DataTable("#companyTable", {
+    const companyTable = new DataTable("#companyTable", {
         processing: true,
         serverSide: true,
         ajax: "api/company",
+        lengthMenu: [10, 25, 50, -1],
+        layout: {
+            topStart: "pageLength",
+            top2Start: {
+                buttons: [
+                    {
+                        extend: "csv",
+                        text: "CSV",
+                        titleAttr: "CSV",
+                        action: csvExportAction,
+                    },
+                ],
+            },
+        },
         columns: [
             { data: "company_name" },
             { data: "email" },
             { data: "phone_number" },
             { data: "repeat_count" },
         ],
+        initComplete: function () {
+            let that = this;
+            this.api()
+                .columns([3])
+                .every(function () {
+                    let column = this;
+                    let select = $(
+                        '<select class="form-select form-select-sm"><option value="">No Filter</option></select>',
+                    )
+                        .appendTo($(column.footer()).empty())
+                        .on("change", function () {
+                            let val = $.fn.dataTable.util.escapeRegex(
+                                $(this).val(),
+                            );
+                            column.search(val ? val : "", false, false).draw();
+                        });
+                    let ajax_data = that.api().ajax.json().columnFilters;
+                    for (let i = 0; i < ajax_data.length; i++) {
+                        if (ajax_data[i].column == column[0][0]) {
+                            for (
+                                let j = 0;
+                                j < ajax_data[i].filters.length;
+                                j++
+                            ) {
+                                select.append(
+                                    '<option value="' +
+                                        ajax_data[i].filters[j].value +
+                                        '">' +
+                                        ajax_data[i].filters[j].label +
+                                        "</option>",
+                                );
+                            }
+                        }
+                    }
+                });
+        },
     });
+
+    function csvExportAction(e, dt, button, config) {
+        let self = this;
+        let oldStart = dt.settings()[0]._iDisplayStart;
+        let cb = function () {};
+        dt.one("preXhr", function (e, s, data) {
+            data.start = 0;
+            data.length = dt.page.info().recordsTotal;
+            dt.one("preDraw", function (e, settings) {
+                if (button[0].className.indexOf("buttons-csv") >= 0) {
+                    $.fn.dataTable.ext.buttons.csvHtml5.available(dt, config)
+                        ? $.fn.dataTable.ext.buttons.csvHtml5.action.call(
+                              self,
+                              e,
+                              dt,
+                              button,
+                              config,
+                              cb,
+                          )
+                        : $.fn.dataTable.ext.buttons.csvFlash.action.call(
+                              self,
+                              e,
+                              dt,
+                              button,
+                              config,
+                              cb,
+                          );
+                }
+                dt.one("preXhr", function (e, s, data) {
+                    settings._iDisplayStart = oldStart;
+                    data.start = oldStart;
+                });
+                setTimeout(dt.ajax.reload, 0);
+                return false;
+            });
+        });
+        dt.ajax.reload();
+        $(".buttons-csv").removeClass("processing");
+    }
 
     $("#csvImportForm").submit(function (e) {
         e.preventDefault();

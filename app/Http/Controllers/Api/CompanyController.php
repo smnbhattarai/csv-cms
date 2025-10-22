@@ -39,16 +39,34 @@ final class CompanyController
         $totalRecords = Company::query()->count(['id']);
 
         $searchQueryResult = Company::query();
-        if (! empty($searchValue)) {
-            $searchQueryResult = $searchQueryResult->where('company_name', 'like', "%$searchValue%");
-            $searchQueryResult = $searchQueryResult->orWhere('email', 'like', "%$searchValue%");
-            $searchQueryResult = $searchQueryResult->orWhere('phone_number', 'like', "%$searchValue%");
-            $searchQueryResult = $searchQueryResult->orWhere('repeat_count', 'like', "%$searchValue%");
+
+        // Fourth column is repeat count column
+        // Lets filter data if there is search on this column
+        $columns = $request->get('columns');
+        if (isset($columns[3]['search']['value'])) {
+            $appliedDuplicateFilter = $columns[3]['search']['value'];
+            if ($appliedDuplicateFilter === 'only_duplicate') {
+                $searchQueryResult->where('repeat_count', '>', 0);
+            }
+            if ($appliedDuplicateFilter === 'only_unique') {
+                $searchQueryResult->where('repeat_count', '=', 0);
+            }
         }
+
+        if (! empty($searchValue)) {
+            $searchQueryResult->where(function ($query) use ($searchValue): void {
+                $query = $query->where('company_name', 'like', "%$searchValue%");
+                $query = $query->orWhere('email', 'like', "%$searchValue%");
+                $query = $query->orWhere('phone_number', 'like', "%$searchValue%");
+            });
+        }
+
         $totalRecordsWithFilter = $searchQueryResult->count(['id']);
 
-        $searchQueryResult->limit($row_per_page);
-        $searchQueryResult->offset($start);
+        if ($row_per_page !== -1) {
+            $searchQueryResult->limit($row_per_page);
+            $searchQueryResult->offset($start);
+        }
 
         if ($columnName && $columnSortOrder) {
             $searchQueryResult->orderBy($columnName, $columnSortOrder);
@@ -72,6 +90,16 @@ final class CompanyController
             'recordsTotal' => $totalRecords,
             'recordsFiltered' => $totalRecordsWithFilter,
             'data' => $data,
+            'columnFilters' => [
+                [
+                    'column' => 3,
+                    'filters' => [
+                        ['label' => 'All', 'value' => 'all'],
+                        ['label' => 'Only Duplicate', 'value' => 'only_duplicate'],
+                        ['label' => 'Only Unique', 'value' => 'only_unique'],
+                    ],
+                ],
+            ],
         ];
 
         return response()->json($response);
