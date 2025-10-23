@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Jobs\CompanyImportJob;
 use App\Models\Company;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ final class CompanyController
         $columnIndex = $columnIndex_arr[0]['column'] ?? 0;
         $columnName = $columnName_arr[$columnIndex]['data'] ?? 0;
         $columnSortOrder = $order_arr[0]['dir'] ?? 'asc';
-        $searchValue = ($search_arr['value']);
+        $searchValue = $search_arr['value'] ?? null;
 
         $totalRecords = Company::query()->count(['id']);
 
@@ -127,15 +128,17 @@ final class CompanyController
 
         $invalidRecords = [];
         $duplicateRecords = [];
+        $duplicateRecordIds = [];
+        $recordsToCreate = [];
         $newRecords = 0;
 
         foreach ($records as $offset => $record) {
 
             // Validate record
             $validator = Validator::make($record, [
-                'Company Name' => ['required', 'string', 'max:255'],
-                'Email' => ['required', 'email', 'max:255'],
-                'Phone Number' => ['required', 'max:255'],
+                'company_name' => ['required', 'string', 'max:255'],
+                'email' => ['required', 'email', 'max:255'],
+                'phone_number' => ['required', 'max:255'],
             ]);
 
             if ($validator->fails()) {
@@ -148,24 +151,28 @@ final class CompanyController
                 // Check duplicates
                 $data = $validator->validated();
                 $company = Company::query()
-                    ->where('company_name', Str::trim($data['Company Name']))
-                    ->where('email', Str::trim($data['Email']))
-                    ->where('phone_number', Str::trim($data['Phone Number']))
-                    ->first();
+                    ->where('company_name', Str::trim($data['company_name']))
+                    ->where('email', Str::trim($data['email']))
+                    ->where('phone_number', Str::trim($data['phone_number']))
+                    ->first(['id']);
                 if ($company) {
                     $duplicateRecords[] = [
                         'row' => $offset + 1,
                         'data' => $record,
                         'errors' => ['Another record with same Company Name, Email and Phone already exists'],
                     ];
-                    $company->increment('repeat_count');
+
+                    $duplicateRecordIds[] = $company->id;
                 } else {
                     // Insert record
-                    Company::query()->create([
-                        'company_name' => $data['Company Name'],
-                        'email' => $data['Email'],
-                        'phone_number' => $data['Phone Number']],
-                    );
+                    $recordsToCreate[] = [
+                        'company_name' => Str::trim($data['company_name']),
+                        'email' => Str::trim($data['email']),
+                        'phone_number' => Str::trim($data['phone_number']),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+
                     $newRecords++;
                 }
 
@@ -174,6 +181,9 @@ final class CompanyController
         }
 
         File::delete(public_path("csv/$filename"));
+
+        // Queue job to process update and creation process
+        dispatch(new CompanyImportJob($duplicateRecordIds, $recordsToCreate));
 
         return response()->json([
             'invalidRecords' => $invalidRecords,

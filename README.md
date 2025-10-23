@@ -24,4 +24,11 @@ npm run build
 
 # Start the development server
 composer dev
+
+# Seed demo data if required
+php artisan db:seed
+
+# For PEST browser testing
+npm install playwright
+npx playwright install
 ```

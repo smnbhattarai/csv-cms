@@ -177,11 +177,11 @@ $(document).ready(function () {
                             csvRow +
                             " already exists!" +
                             "<br>Company: " +
-                            record["Company Name"] +
+                            record["company_name"] +
                             "<br>Email: " +
-                            record["Email"] +
+                            record["email"] +
                             "<br>Phone: " +
-                            record["Phone Number"] +
+                            record["phone_number"] +
                             "</li>";
                     });
                     $("#duplicateRecordsErrors").html(errorMsg);
