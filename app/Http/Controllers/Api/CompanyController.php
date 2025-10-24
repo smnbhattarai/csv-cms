@@ -20,7 +20,7 @@ final class CompanyController
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
 
         $row_per_page = $request->integer('length') ?? 10;
@@ -35,7 +35,7 @@ final class CompanyController
         $columnIndex = $columnIndex_arr[0]['column'] ?? 0;
         $columnName = $columnName_arr[$columnIndex]['data'] ?? 0;
         $columnSortOrder = $order_arr[0]['dir'] ?? 'asc';
-        $searchValue = $search_arr['value'] ?? null;
+        $searchValue = $search_arr['value'] ?? '';
 
         $totalRecords = Company::query()->count(['id']);
 
@@ -58,7 +58,7 @@ final class CompanyController
             $searchQueryResult->where(function ($query) use ($searchValue): void {
                 $query = $query->where('company_name', 'like', "%$searchValue%");
                 $query = $query->orWhere('email', 'like', "%$searchValue%");
-                $query = $query->orWhere('phone_number', 'like', "%$searchValue%");
+                $query->orWhere('phone_number', 'like', "%$searchValue%");
             });
         }
 

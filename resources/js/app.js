@@ -30,9 +30,10 @@ $(document).ready(function () {
                 buttons: [
                     {
                         extend: "csv",
-                        text: "CSV",
+                        text: "Export to CSV",
                         titleAttr: "CSV",
                         action: csvExportAction,
+                        footer: false,
                     },
                 ],
             },
